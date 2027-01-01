@@ -14,7 +14,9 @@ import {
     Select,
     Table,
     TimeValue,
+    DateValue,
 } from "@heroui/react";
+import { parseDate } from "@internationalized/date";
 import { useEffect, useState } from "react";
 
 export default function Home() {
@@ -38,6 +40,17 @@ export default function Home() {
         level: 1,
         work: [],
     });
+
+    const today = new Date();
+    const todaysDate =
+        today.getFullYear().toString() +
+        "-" +
+        ((today.getMonth() + 1).toString().length > 1
+            ? today.getMonth().toString() + 1
+            : "0" + (today.getMonth() + 1).toString()) +
+        "-" +
+        (today.getDate().toString().length > 1 ? today.getDate().toString() : "0" + today.getDate().toString());
+    const [work, setWork] = useState<Work>({ date: todaysDate, endTime: "", startTime: "", sport: "" });
 
     const sports = ["Basketball", "Hockey", "Netball", "Rugby"];
     const [table, setTable] = useState<string[]>([]);
@@ -63,6 +76,7 @@ export default function Home() {
     }, []);
 
     console.log(user);
+    console.log(work);
 
     return (
         <div className="max-w-[750px] mx-auto p-[25px_10px]">
@@ -83,15 +97,32 @@ export default function Home() {
                             Log Hours
                         </Button>
                         <Modal.Backdrop>
-                            <Modal.Container>
+                            <Modal.Container placement="center">
                                 <Modal.Dialog className="bg-[var(--background)]">
                                     <Modal.CloseTrigger />
                                     <Modal.Header>
                                         <Modal.Heading className="text-[20px]">Log Hours</Modal.Heading>
                                     </Modal.Header>
-                                    <Modal.Body>
+                                    <Modal.Body className="w-[256px] mx-auto">
                                         <Form action={""} className="flex flex-col items-center">
-                                            <Calendar aria-label="Event date">
+                                            <Calendar
+                                                aria-label="Event today"
+                                                value={parseDate(work.date)}
+                                                onChange={(today: DateValue) => {
+                                                    setWork({
+                                                        ...work,
+                                                        date:
+                                                            today.year.toString() +
+                                                            "-" +
+                                                            (today.month.toString().length > 1
+                                                                ? today.month.toString()
+                                                                : "0" + today.month.toString()) +
+                                                            "-" +
+                                                            (today.day.toString().length > 1
+                                                                ? today.day.toString()
+                                                                : "0" + today.day.toString()),
+                                                    });
+                                                }}>
                                                 <Calendar.Header>
                                                     <Calendar.Heading />
                                                     <Calendar.NavButton slot="previous" />
@@ -106,13 +137,30 @@ export default function Home() {
                                                     </Calendar.GridBody>
                                                 </Calendar.Grid>
                                             </Calendar>
+                                            <Button
+                                                className="w-[100%]"
+                                                onClick={() => setWork({ ...work, date: todaysDate })}>
+                                                Today
+                                            </Button>
                                             <TimeField
                                                 isRequired
-                                                className="w-[256px] my-[5px]"
+                                                className="w-[100%] my-[15px_5px]"
                                                 name="startTime"
-                                                onChange={(value: TimeValue | null) => {
-                                                    console.log(value);
-                                                }}>
+                                                aria-label="Start Time"
+                                                hourCycle={24}
+                                                onChange={(value: TimeValue | null) =>
+                                                    setWork({
+                                                        ...work,
+                                                        startTime:
+                                                            (value!.hour.toString().length > 1
+                                                                ? value!.hour.toString()
+                                                                : "0" + value!.hour.toString()) +
+                                                            ":" +
+                                                            (value!.minute.toString().length > 1
+                                                                ? value!.minute.toString()
+                                                                : "0" + value!.minute.toString()),
+                                                    })
+                                                }>
                                                 <Label>Start Time</Label>
                                                 <TimeField.Group>
                                                     <TimeField.Input>
@@ -120,7 +168,25 @@ export default function Home() {
                                                     </TimeField.Input>
                                                 </TimeField.Group>
                                             </TimeField>
-                                            <TimeField isRequired className="w-[256px] my-[5px]" name="endTime">
+                                            <TimeField
+                                                isRequired
+                                                className="w-[100%] my-[5px_15px]"
+                                                name="endTime"
+                                                aria-label="End Time"
+                                                hourCycle={24}
+                                                onChange={(value: TimeValue | null) =>
+                                                    setWork({
+                                                        ...work,
+                                                        endTime:
+                                                            (value!.hour.toString().length > 1
+                                                                ? value!.hour.toString()
+                                                                : "0" + value!.hour.toString()) +
+                                                            ":" +
+                                                            (value!.minute.toString().length > 1
+                                                                ? value!.minute.toString()
+                                                                : "0" + value!.minute.toString()),
+                                                    })
+                                                }>
                                                 <Label>End Time</Label>
                                                 <TimeField.Group>
                                                     <TimeField.Input>
@@ -128,7 +194,10 @@ export default function Home() {
                                                     </TimeField.Input>
                                                 </TimeField.Group>
                                             </TimeField>
-                                            <Select isRequired className="w-[256px] my-[5px]">
+                                            <Select
+                                                isRequired
+                                                className="w-[100%] my-[5px]"
+                                                onChange={(value) => setWork({ ...work, sport: value!.toString() })}>
                                                 <Label>Sport</Label>
                                                 <Select.Trigger>
                                                     <Select.Value />
@@ -137,7 +206,11 @@ export default function Home() {
                                                 <Select.Popover>
                                                     <ListBox>
                                                         {sports.map((sport: string) => (
-                                                            <ListBox.Item className="" id={sport} key={sport}>
+                                                            <ListBox.Item
+                                                                className=""
+                                                                id={sport}
+                                                                key={sport}
+                                                                textValue={sport}>
                                                                 {sport}
                                                             </ListBox.Item>
                                                         ))}
@@ -149,7 +222,17 @@ export default function Home() {
                                                 className="w-[100%] mt-[15px]"
                                                 onClick={(e) => {
                                                     e.preventDefault();
-                                                    window.location.reload();
+
+                                                    fetch(process.env.NEXT_PUBLIC_API_URL + "/loghours", {
+                                                        method: "PUT",
+                                                        body: JSON.stringify({ data: work }),
+                                                    })
+                                                        .then((res) => res.json())
+                                                        .then((data) => {
+                                                            if (data.status === "success") {
+                                                                window.location.reload();
+                                                            }
+                                                        });
                                                 }}>
                                                 Submit Hours
                                             </Button>
@@ -166,7 +249,7 @@ export default function Home() {
                             <h3>{sport}</h3>
                             <Table className="my-[15px] bg-[var(--accent)]">
                                 <Table.ScrollContainer>
-                                    <Table.Content>
+                                    <Table.Content aria-label="Sport Table">
                                         <Table.Header>
                                             <Table.Column isRowHeader>Date</Table.Column>
                                             <Table.Column>Start Time</Table.Column>
