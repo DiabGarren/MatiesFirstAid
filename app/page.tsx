@@ -211,7 +211,7 @@ export default function Home() {
                 <Modal>
                     <Button>Login/Sign Up</Button>
                     <Modal.Backdrop>
-                        <Modal.Container>
+                        <Modal.Container placement="center">
                             <Modal.Dialog className="bg-[#18181b]">
                                 <Modal.CloseTrigger />
                                 <Modal.Header>
